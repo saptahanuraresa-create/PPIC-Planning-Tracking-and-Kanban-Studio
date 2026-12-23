@@ -1,0 +1,6 @@
+{
+  "name": "Farrasi Schedule Monitoring",
+  "description": "A professional production schedule monitoring application featuring Kanban tracking, Model Catalogue presets, and a train/flight-style FG ETA board based on sewing lead times.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

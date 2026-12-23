@@ -1,0 +1,55 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "orders",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "checkpoints",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "modelCatalogue",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "customMonths",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "dashboardRemarksMap",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "offDays",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "ovtDays",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "ovtConfigs",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "modelLeadTimes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "boards",
+      "fieldPath": "processes",
+      "indexes": []
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNullableBoundedString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidStringList(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidPublicFgEta(data) {
+      return data.keys().hasAll([
+          'id',
+          'ordersCompressed',
+          'offDaysCompressed',
+          'ovtDaysCompressed',
+          'ovtConfigsCompressed',
+          'modelLeadTimesCompressed',
+          'modelCatalogueLeadTimesCompressed',
+          'pantoneOverridesCompressed',
+          'processes',
+          'availableLines',
+          'orderCount',
+          'sourceRevision',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ordersCompressed',
+          'offDaysCompressed',
+          'ovtDaysCompressed',
+          'ovtConfigsCompressed',
+          'modelLeadTimesCompressed',
+          'modelCatalogueLeadTimesCompressed',
+          'pantoneOverridesCompressed',
+          'processes',
+          'availableLines',
+          'orderCount',
+          'sourceRevision',
+          'updatedAt'
+        ]) &&
+        data.id == 'default' &&
+        data.ordersCompressed is string && data.ordersCompressed.size() <= 900000 &&
+        isNullableBoundedString(data.offDaysCompressed, 50000) &&
+        isNullableBoundedString(data.ovtDaysCompressed, 50000) &&
+        isNullableBoundedString(data.ovtConfigsCompressed, 50000) &&
+        isNullableBoundedString(data.modelLeadTimesCompressed, 50000) &&
+        isNullableBoundedString(data.modelCatalogueLeadTimesCompressed, 50000) &&
+        isNullableBoundedString(data.pantoneOverridesCompressed, 100000) &&
+        isValidStringList(data.processes, 20) &&
+        isValidStringList(data.availableLines, 30) &&
+        data.orderCount is int && data.orderCount >= 0 && data.orderCount <= 50000 &&
+        data.sourceRevision is int && data.sourceRevision >= 0 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    // Check if the requesting user exists in the 'users' collection and has admin role
+    function isAdmin() {
+      return isSignedIn() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Check if the requesting user has editor or admin role
+    function isEditorOrAdmin() {
+      return isSignedIn() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'editor' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        );
+    }
+
+    match /users/{userId} {
+      // Signed-in users can read profiles to verify permissions
+      allow read: if isSignedIn();
+      
+      // Users can create their own profile. If their email is the bootstrapped admin, they can be admin.
+      // Otherwise, they are created with 'viewer' role.
+      allow create: if isSignedIn() && userId == request.auth.uid && (
+        request.resource.data.role == 'viewer' || 
+        (request.resource.data.email == 'purchasing.fsa@gmail.com' && request.resource.data.role == 'admin')
+      );
+
+      // Only admins can promote or change roles. Users can update their own profile, but cannot change their role.
+      allow update: if isSignedIn() && (
+        isAdmin() || 
+        (userId == request.auth.uid && request.resource.data.role == resource.data.role)
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /boards/{boardId} {
+      // Signed-in users can view boards
+      allow read: if isSignedIn();
+
+      // Only Editors or Admins can create/update boards with schemaVersion >= 2; only Admins can delete
+      allow create, update: if isEditorOrAdmin()
+        && request.resource.data.schemaVersion is int
+        && request.resource.data.schemaVersion >= 2;
+      allow delete: if isAdmin();
+
+      // Subcollection for historical monthly archived orders
+      match /archive/{monthId} {
+        allow read: if isSignedIn();
+        allow write: if isEditorOrAdmin();
+      }
+
+      // Subcollection for individual restore point checkpoints
+      match /backups/{backupId} {
+        allow read: if isSignedIn();
+        allow create, update, delete: if isEditorOrAdmin();
+      }
+    }
+
+    match /public_fg_eta/{docId} {
+      // Single-document sanitized projection for public FG ETA viewing without login
+      allow get: if isValidId(docId);
+      allow list: if false;
+
+      // Only Editors or Admins can publish/update the sanitized public FG ETA projection
+      allow create: if isSignedIn() && isEditorOrAdmin() && isValidId(docId) && isValidPublicFgEta(request.resource.data);
+      allow update: if isSignedIn() && isEditorOrAdmin() && isValidId(docId) &&
+        isValidPublicFgEta(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'ordersCompressed',
+          'offDaysCompressed',
+          'ovtDaysCompressed',
+          'ovtConfigsCompressed',
+          'modelLeadTimesCompressed',
+          'modelCatalogueLeadTimesCompressed',
+          'pantoneOverridesCompressed',
+          'processes',
+          'availableLines',
+          'orderCount',
+          'sourceRevision',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /settings/{settingId} {
+      // Anyone can read non-sensitive system contact documents (shown on login screen & boot connection check)
+      allow get: if isValidId(settingId) && (settingId == 'system' || settingId == 'admin_contact');
+      allow list: if false;
+      
+      // Only administrators can edit settings
+      allow write: if isAdmin();
+    }
+  }
+}

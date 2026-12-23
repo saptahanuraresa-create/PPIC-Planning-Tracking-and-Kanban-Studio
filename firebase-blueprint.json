@@ -1,0 +1,80 @@
+{
+  "version": "1.0",
+  "collections": {
+    "boards": {
+      "description": "Production boards containing scheduling lists, processes, and factory orders",
+      "fields": {
+        "id": { "type": "string", "required": true },
+        "name": { "type": "string", "required": true },
+        "processes": { "type": "array", "required": true },
+        "orders": { "type": "array", "required": true },
+        "modelCatalogueCompressed": { "type": "string", "required": false },
+        "materialListCompressed": { "type": "string", "required": false },
+        "pantoneOverridesCompressed": { "type": "string", "required": false },
+        "dailyConclusionsCompressed": { "type": "string", "required": false },
+        "deletedOrdersCompressed": { "type": "string", "required": false },
+        "schemaVersion": { "type": "number", "required": false },
+        "updatedAt": { "type": "string", "required": false }
+      },
+      "subcollections": {
+        "archive": {
+          "description": "Historical archived production orders partitioned by YYYY-MM to reduce live board document size",
+          "fields": {
+            "month": { "type": "string", "required": true },
+            "ordersCompressed": { "type": "string", "required": true },
+            "orderCount": { "type": "number", "required": true },
+            "updatedAt": { "type": "string", "required": true }
+          }
+        },
+        "backups": {
+          "description": "Individual restore point checkpoints stored one document per backup outside boards/default",
+          "fields": {
+            "id": { "type": "string", "required": true },
+            "name": { "type": "string", "required": true },
+            "timestamp": { "type": "string", "required": true },
+            "processes": { "type": "array", "required": true },
+            "isAutoDaily": { "type": "boolean", "required": true },
+            "backupDate": { "type": "string", "required": false },
+            "ordersCompressed": { "type": "string", "required": true },
+            "orderCount": { "type": "number", "required": true },
+            "updatedAt": { "type": "string", "required": true }
+          }
+        }
+      }
+    },
+    "public_fg_eta": {
+      "description": "Sanitized public read-only projection for the Finished Goods ETA board (Sewing and Finish Good orders only, excluding internal notes, history, pricing, and AI conclusions)",
+      "fields": {
+        "id": { "type": "string", "required": true },
+        "ordersCompressed": { "type": "string", "required": true },
+        "offDaysCompressed": { "type": "string", "required": false },
+        "ovtDaysCompressed": { "type": "string", "required": false },
+        "ovtConfigsCompressed": { "type": "string", "required": false },
+        "modelLeadTimesCompressed": { "type": "string", "required": false },
+        "modelCatalogueLeadTimesCompressed": { "type": "string", "required": false },
+        "pantoneOverridesCompressed": { "type": "string", "required": false },
+        "processes": { "type": "array", "required": true },
+        "availableLines": { "type": "array", "required": true },
+        "orderCount": { "type": "number", "required": true },
+        "sourceRevision": { "type": "number", "required": true },
+        "updatedAt": { "type": "string", "required": true }
+      }
+    },
+    "settings": {
+      "description": "Publicly readable system settings (such as administrator contact info) editable only by admins",
+      "fields": {
+        "adminContact": { "type": "string", "required": false }
+      }
+    },
+    "users": {
+      "description": "Users of the application with role specifications",
+      "fields": {
+        "uid": { "type": "string", "required": true },
+        "email": { "type": "string", "required": true },
+        "displayName": { "type": "string", "required": true },
+        "role": { "type": "string", "required": true, "enum": ["viewer", "editor", "admin"] },
+        "createdAt": { "type": "string", "required": true }
+      }
+    }
+  }
+}
